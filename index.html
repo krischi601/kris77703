@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>員工獎金計算系統 - 莫蘭迪風格</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React -->
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+    <style>
+        :root {
+            /* 莫蘭迪色系 - 背景色 */
+            --bg-primary: #faf9f7;
+            --bg-secondary: #f5f3f0;
+            --bg-light: #efefed;
+            
+            /* 莫蘭迪色系 - 主色調 */
+            --color-main: #8fa3be;        /* 莫蘭迪藍 */
+            --color-main-dark: #6b8cae;   /* 深莫蘭迪藍 */
+            --color-main-light: #a8b8d0;  /* 淺莫蘭迪藍 */
+            
+            /* 莫蘭迪色系 - 輔助色 */
+            --color-success: #96a48a;     /* 莫蘭迪綠 */
+            --color-warning: #b5a188;     /* 莫蘭迪棕 */
+            --color-danger: #b89898;      /* 莫蘭迪粉 */
+            --color-info: #9db5a8;        /* 莫蘭迪青 */
+            
+            /* 莫蘭迪色系 - 文字色 */
+            --text-primary: #5a5a5a;      /* 深灰 */
+            --text-secondary: #8a8a8a;    /* 中灰 */
+            --text-light: #b0b0b0;        /* 淺灰 */
+            
+            /* 邊框色 */
+            --border-color: #e0dcd8;
+            --border-light: #ede9e5;
+        }
+
+        * {
+            font-family: "Microsoft JhengHei", "Heiti TC", "PingFang SC", sans-serif;
+        }
+
+        body { 
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .loading-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            display: flex; justify-content: center; align-items: center; 
+            background: var(--bg-primary); z-index: 9999; flex-direction: column; gap: 15px; 
+            transition: opacity 0.5s; 
+        }
+
+        .loader { 
+            border: 4px solid var(--bg-light); 
+            border-top: 4px solid var(--color-main); 
+            border-radius: 50%; width: 40px; height: 40px; 
+            animation: spin 1s linear infinite; 
+        }
+
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+
+        /* 自訂輸入框風格 */
+        input[type="text"],
+        input[type="number"],
+        select {
+            border-color: var(--border-color) !important;
+            color: var(--text-primary) !important;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--color-main) !important;
+            box-shadow: 0 0 0 3px rgba(143, 163, 190, 0.1) !important;
+        }
+
+        /* 滑條美化 */
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, var(--color-main), var(--color-main-light));
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-main) 0%, var(--color-main-dark) 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(143, 163, 190, 0.4);
+            border: 2px solid white;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(143, 163, 190, 0.6);
+        }
+
+        input[type="range"]::-moz-range-track {
+            background: transparent;
+            border: none;
+        }
+
+        input[type="range"]::-moz-range-progress {
+            background: linear-gradient(to right, var(--color-main), var(--color-main-light));
+            height: 6px;
+            border-radius: 3px;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-main) 0%, var(--color-main-dark) 100%);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(143, 163, 190, 0.4);
+            border: 2px solid white;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(143, 163, 190, 0.6);
+        }
+
+        /* 卡片風格 */
+        .card-morandi {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        /* 標題風格 */
+        h1, h2, h3 {
+            color: var(--text-primary) !important;
+        }
+
+        /* 統計盒子 */
+        .stat-box-morandi {
+            border-radius: 10px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-box-main {
+            background: linear-gradient(135deg, var(--color-main) 0%, var(--color-main-dark) 100%);
+        }
+
+        .stat-box-success {
+            background: linear-gradient(135deg, var(--color-success) 0%, #7a8970 100%);
+        }
+
+        .stat-box-warning {
+            background: linear-gradient(135deg, var(--color-warning) 0%, #9b8970 100%);
+        }
+
+        .stat-box-info {
+            background: linear-gradient(135deg, var(--color-info) 0%, #85a399 100%);
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-message" class="loading-screen">
+        <div class="loader"></div>
+        <div style="color: var(--text-secondary); font-weight: bold;">系統載入中...</div>
+    </div>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const removeLoading = () => {
+            const loading = document.getElementById('loading-message');
+            if(loading) { loading.style.opacity = '0'; setTimeout(() => loading.remove(), 500); }
+        };
+
+        const { useState, useMemo, useEffect } = React;
+
+        // 元件定義
+        const Card = ({ children, className = "" }) => 
+            <div className={`card-morandi overflow-hidden ${className}`}>
+                {children}
+            </div>;
+
+        const Button = ({ children, onClick, variant = "primary", className = "" }) => {
+            const getStyle = (v) => {
+                switch(v) {
+                    case 'primary':
+                        return { 
+                            backgroundColor: 'var(--color-main)',
+                            color: 'white',
+                            boxShadow: '0 2px 8px rgba(143, 163, 190, 0.2)'
+                        };
+                    case 'secondary':
+                        return { 
+                            backgroundColor: 'white',
+                            color: 'var(--text-primary)',
+                            border: '1px solid var(--border-color)'
+                        };
+                    case 'danger':
+                        return { 
+                            backgroundColor: '#f8f0f0',
+                            color: 'var(--color-danger)',
+                            border: '1px solid #edd5d5'
+                        };
+                    case 'success':
+                        return { 
+                            backgroundColor: '#f5f8f2',
+                            color: 'var(--color-success)',
+                            border: '1px solid #dce4d2'
+                        };
+                    default:
+                        return {};
+                }
+            };
+            
+            return <button onClick={onClick} 
+                          className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center gap-2 text-sm hover:shadow-md ${className}`}
+                          style={getStyle(variant)}>
+                       {children}
+                   </button>;
+        };
+
+        const Alert = ({ type = "info", children }) => {
+            const variants = {
+                info: { bg: '#f8fafb', border: 'var(--color-info)', text: 'var(--text-primary)' },
+                warning: { bg: '#faf7f3', border: 'var(--color-warning)', text: 'var(--text-primary)' },
+                success: { bg: '#f5f9f2', border: 'var(--color-success)', text: 'var(--text-primary)' },
+                error: { bg: '#faf5f5', border: 'var(--color-danger)', text: 'var(--text-primary)' }
+            };
+            const style = variants[type];
+            return <div className="p-4 rounded-lg" 
+                        style={{ 
+                            backgroundColor: style.bg,
+                            borderLeft: '4px solid ' + style.border,
+                            color: style.text
+                        }}>
+                       {children}
+                   </div>;
+        };
+
+        // 主應用
+        function App() {
+            useEffect(() => { removeLoading(); }, []);
+
+            const [activeTab, setActiveTab] = useState('settings');
+            
+            // 基本設定
+            const [settings, setSettings] = useState({
+                storeName: '門市1',
+                midMonthTarget: 300000,
+                endMonthTarget: 500000,
+                fullMonthTarget: 600000,
+                monthlyRevenue: 0,
+            });
+
+            // 抽成設定
+            const [commissions, setCommissions] = useState({
+                interval1Person: 0.8,
+                interval1Team: 0.6,
+                interval2Person: 1.0,
+                interval2Team: 0.8,
+                interval3Person: 1.2,
+                interval3Team: 1.0,
+            });
+
+            // 月目標獎
+            const [monthBonus, setMonthBonus] = useState({
+                storeManager: 3000,
+                clerk: 1000,
+                partTime: 0,
+            });
+
+            // 超額獎
+            const [exceedBonus, setExceedBonus] = useState({
+                threshold10: { rate: 10, storeManager: 1000, clerk: 300 },
+                threshold15: { rate: 15, storeManager: 1500, clerk: 500 },
+                threshold20: { rate: 20, storeManager: 2000, clerk: 700 },
+            });
+
+            // 員工列表
+            const [employees, setEmployees] = useState([
+                { id: 1, name: '店長A', position: 'storeManager', status: 'fullTime', personalSales: 0, achievedDays: 15 },
+                { id: 2, name: '店員B', position: 'clerk', status: 'fullTime', personalSales: 0, achievedDays: 15 },
+                { id: 3, name: '店員C', position: 'clerk', status: 'fullTime', personalSales: 0, achievedDays: 15 },
+            ]);
+
+            // 試算數據（簡化 - 只需要員工數據，業績自動計算）
+            const [calculation, setCalculation] = useState({});
+
+            const addEmployee = () => {
+                const newId = Math.max(...employees.map(e => e.id), 0) + 1;
+                setEmployees([...employees, {
+                    id: newId,
+                    name: `員工${newId}`,
+                    position: 'clerk',
+                    status: 'fullTime',
+                    personalSales: 0,
+                    achievedDays: 15
+                }]);
+            };
+
+            const deleteEmployee = (id) => {
+                if (employees.length > 1) {
+                    setEmployees(employees.filter(e => e.id !== id));
+                }
+            };
+
+            const updateEmployee = (id, field, value) => {
+                setEmployees(employees.map(e => 
+                    e.id === id ? { ...e, [field]: value } : e
+                ));
+            };
+
+            const calculateBonus = (employee) => {
+                const personalSales = employee.personalSales;
+                
+                // 計算個績總額和團績
+                const personalSalesTotal = employees
+                    .filter(e => e.status === 'fullTime')
+                    .reduce((sum, e) => sum + e.personalSales, 0);
+                const teamSales = Math.max(0, settings.monthlyRevenue - personalSalesTotal);
+                const totalSales = personalSalesTotal + teamSales;
+                const achievedDays = employee.achievedDays;
+
+                // 【改正】根據總營業額判斷區間（而非個人個績）
+                let interval = 1;
+                let personCommission = commissions.interval1Person;
+                let teamCommission = commissions.interval1Team;
+
+                if (totalSales >= settings.endMonthTarget) {
+                    interval = 3;
+                    personCommission = commissions.interval3Person;
+                    teamCommission = commissions.interval3Team;
+                } else if (totalSales >= settings.midMonthTarget) {
+                    interval = 2;
+                    personCommission = commissions.interval2Person;
+                    teamCommission = commissions.interval2Team;
+                }
+
+                const personalBonus = personalSales * (personCommission / 100);
+                const fullTimeCount = employees.filter(e => e.status === 'fullTime').length;
+                const totalTeamBonus = teamSales * (teamCommission / 100);
+                const teamBonusPerPerson = totalTeamBonus / fullTimeCount;
+
+                const dailyBonus = achievedDays * 100;
+
+                let monthBonusAmount = 0;
+                if (totalSales >= settings.fullMonthTarget) {
+                    if (employee.position === 'storeManager') {
+                        monthBonusAmount = monthBonus.storeManager;
+                    } else if (employee.position === 'clerk') {
+                        monthBonusAmount = monthBonus.clerk;
+                    } else {
+                        monthBonusAmount = monthBonus.partTime;
+                    }
+                }
+
+                let exceedBonusAmount = 0;
+                if (totalSales >= settings.fullMonthTarget) {
+                    const exceedRate = Math.round((totalSales / settings.fullMonthTarget - 1) * 100);
+                    
+                    if (employee.position === 'storeManager') {
+                        if (exceedRate >= exceedBonus.threshold20.rate) {
+                            exceedBonusAmount = exceedBonus.threshold20.storeManager;
+                        } else if (exceedRate >= exceedBonus.threshold15.rate) {
+                            exceedBonusAmount = exceedBonus.threshold15.storeManager;
+                        } else if (exceedRate >= exceedBonus.threshold10.rate) {
+                            exceedBonusAmount = exceedBonus.threshold10.storeManager;
+                        }
+                    } else if (employee.position === 'clerk') {
+                        if (exceedRate >= exceedBonus.threshold20.rate) {
+                            exceedBonusAmount = exceedBonus.threshold20.clerk;
+                        } else if (exceedRate >= exceedBonus.threshold15.rate) {
+                            exceedBonusAmount = exceedBonus.threshold15.clerk;
+                        } else if (exceedRate >= exceedBonus.threshold10.rate) {
+                            exceedBonusAmount = exceedBonus.threshold10.clerk;
+                        }
+                    }
+                }
+
+                let total = Math.round(personalBonus);
+                if (employee.status === 'fullTime') {
+                    total += Math.round(teamBonusPerPerson) + dailyBonus + monthBonusAmount + exceedBonusAmount;
+                } else {
+                    total = dailyBonus;
+                }
+
+                return {
+                    interval,
+                    personalBonus: Math.round(personalBonus),
+                    teamBonusPerPerson: Math.round(teamBonusPerPerson),
+                    dailyBonus,
+                    monthBonusAmount,
+                    exceedBonusAmount,
+                    totalBonus: total,
+                    exceedRate: totalSales > 0 ? Math.round((totalSales / settings.fullMonthTarget - 1) * 100) : 0,
+                    teamSales,
+                    totalSales,
+                    personalSalesTotal,
+                    personCommission,
+                    teamCommission
+                };
+            };
+
+            const totalSales = (() => {
+                const personalSalesTotal = employees
+                    .filter(e => e.status === 'fullTime')
+                    .reduce((sum, e) => sum + e.personalSales, 0);
+                return personalSalesTotal + Math.max(0, settings.monthlyRevenue - personalSalesTotal);
+            })();
+            const fullTimeEmployees = employees.filter(e => e.status === 'fullTime');
+            const partTimeEmployees = employees.filter(e => e.status === 'partTime');
+
+            return (
+                <div style={{ background: 'linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%)' }} className="min-h-screen p-4">
+                    <div className="max-w-7xl mx-auto">
+                        {/* 頭部 */}
+                        <div className="mb-8">
+                            <h1 className="text-4xl font-bold mb-2">💰 員工獎金計算系統</h1>
+                            <p style={{ color: 'var(--text-secondary)' }}>v2.0</p>
+                        </div>
+
+                        {/* Tabs */}
+                        <div className="flex gap-2 mb-6 rounded-xl p-2 shadow-sm overflow-x-auto card-morandi">
+                            {[
+                                { id: 'settings', label: '⚙️ 基本設定' },
+                                { id: 'commissions', label: '💵 抽成設定' },
+                                { id: 'calculation', label: '📊 試算輸入' },
+                                { id: 'results', label: '📈 結果查看' },
+                                { id: 'rules', label: '📖 獎金規則' }
+                            ].map(tab => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className="px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-all"
+                                    style={activeTab === tab.id ? {
+                                        backgroundColor: 'var(--color-main)',
+                                        color: 'white',
+                                        boxShadow: '0 2px 8px rgba(143, 163, 190, 0.2)'
+                                    } : {
+                                        backgroundColor: 'transparent',
+                                        color: 'var(--text-primary)'
+                                    }}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* ===== 基本設定 Tab ===== */}
+                        {activeTab === 'settings' && (
+                            <div className="space-y-6">
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-6">⚙️ 基本門市設定</h2>
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">門市名稱</label>
+                                            <input
+                                                type="text"
+                                                value={settings.storeName}
+                                                onChange={(e) => setSettings({ ...settings, storeName: e.target.value })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">📊 三層目標設定</h2>
+                                    <Alert type="info">
+                                        三個目標決定獎金計算的區間，請根據實際情況調整
+                                    </Alert>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">區間一上限（月中目標）</label>
+                                            <input
+                                                type="number"
+                                                value={settings.midMonthTarget}
+                                                onChange={(e) => setSettings({ ...settings, midMonthTarget: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                            <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>未達此金額 → 區間一抽成</p>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">區間二上限（月底目標）</label>
+                                            <input
+                                                type="number"
+                                                value={settings.endMonthTarget}
+                                                onChange={(e) => setSettings({ ...settings, endMonthTarget: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                            <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>達成此金額 → 區間二抽成</p>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">整月目標</label>
+                                            <input
+                                                type="number"
+                                                value={settings.fullMonthTarget}
+                                                onChange={(e) => setSettings({ ...settings, fullMonthTarget: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                            <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>決定是否拿月目標獎</p>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">🎁 月目標獎設定</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">店長月目標獎</label>
+                                            <input
+                                                type="number"
+                                                value={monthBonus.storeManager}
+                                                onChange={(e) => setMonthBonus({ ...monthBonus, storeManager: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">店員月目標獎</label>
+                                            <input
+                                                type="number"
+                                                value={monthBonus.clerk}
+                                                onChange={(e) => setMonthBonus({ ...monthBonus, clerk: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium mb-2">兼職月目標獎</label>
+                                            <input
+                                                type="number"
+                                                value={monthBonus.partTime}
+                                                onChange={(e) => setMonthBonus({ ...monthBonus, partTime: parseFloat(e.target.value) || 0 })}
+                                                className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                            />
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">💵 當月營業額</h2>
+                                    <div className="max-w-md">
+                                        <label className="block text-sm font-medium mb-2">請輸入當月總營業額</label>
+                                        <input
+                                            type="number"
+                                            value={settings.monthlyRevenue}
+                                            onChange={(e) => setSettings({ ...settings, monthlyRevenue: parseFloat(e.target.value) || 0 })}
+                                            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                        />
+                                        <p className="text-xs mt-2" style={{ color: 'var(--text-secondary)' }}>用於計算團績（當月營業額 - 個績總額）</p>
+                                    </div>
+                                </Card>
+                            </div>
+                        )}
+
+                        {/* ===== 抽成設定 Tab ===== */}
+                        {activeTab === 'commissions' && (
+                            <div className="space-y-6">
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">💵 三層區間抽成設定</h2>
+                                    
+                                    <div className="space-y-8">
+                                        {/* 區間一 */}
+                                        <div>
+                                            <h3 className="text-lg font-semibold mb-4 pb-2" style={{ borderBottom: '2px solid var(--border-color)' }}>區間一抽成</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        個績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval1Person.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval1Person}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval1Person: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        團績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval1Team.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval1Team}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval1Team: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 區間二 */}
+                                        <div>
+                                            <h3 className="text-lg font-semibold mb-4 pb-2" style={{ borderBottom: '2px solid var(--border-color)' }}>區間二抽成</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        個績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval2Person.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval2Person}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval2Person: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        團績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval2Team.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval2Team}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval2Team: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 區間三 */}
+                                        <div>
+                                            <h3 className="text-lg font-semibold mb-4 pb-2" style={{ borderBottom: '2px solid var(--border-color)' }}>區間三抽成</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        個績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval3Person.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval3Person}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval3Person: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-2">
+                                                        團績抽成：<span style={{ color: 'var(--color-main)' }}>{commissions.interval3Team.toFixed(2)}%</span>
+                                                    </label>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="5"
+                                                        step="0.1"
+                                                        value={commissions.interval3Team}
+                                                        onChange={(e) => setCommissions({ ...commissions, interval3Team: parseFloat(e.target.value) })}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">🚀 超額獎設定（固定獎金）</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        {/* 超達 10% */}
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)', border: '1px solid var(--border-color)' }}>
+                                            <h4 className="font-semibold mb-4">超達 10%</h4>
+                                            <div className="space-y-3">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店長獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold10.storeManager}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold10: { ...exceedBonus.threshold10, storeManager: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店員獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold10.clerk}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold10: { ...exceedBonus.threshold10, clerk: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 超達 15% */}
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)', border: '1px solid var(--border-color)' }}>
+                                            <h4 className="font-semibold mb-4">超達 15%</h4>
+                                            <div className="space-y-3">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店長獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold15.storeManager}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold15: { ...exceedBonus.threshold15, storeManager: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店員獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold15.clerk}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold15: { ...exceedBonus.threshold15, clerk: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 超達 20% */}
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)', border: '1px solid var(--border-color)' }}>
+                                            <h4 className="font-semibold mb-4">超達 20%</h4>
+                                            <div className="space-y-3">
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店長獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold20.storeManager}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold20: { ...exceedBonus.threshold20, storeManager: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium mb-1">店員獎金</label>
+                                                    <input
+                                                        type="number"
+                                                        value={exceedBonus.threshold20.clerk}
+                                                        onChange={(e) => setExceedBonus({
+                                                            ...exceedBonus,
+                                                            threshold20: { ...exceedBonus.threshold20, clerk: parseFloat(e.target.value) || 0 }
+                                                        })}
+                                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            </div>
+                        )}
+
+                        {/* ===== 試算輸入 Tab ===== */}
+                        {activeTab === 'calculation' && (
+                            <div className="space-y-6">
+                                <Card className="p-6">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h2 className="text-2xl font-bold">👥 員工管理</h2>
+                                        <Button onClick={addEmployee} variant="success">
+                                            ➕ 新增員工
+                                        </Button>
+                                    </div>
+
+                                    <Alert type="info">
+                                        添加員工，並輸入各自的個績業績和達成日數
+                                    </Alert>
+
+                                    <div className="mt-6 space-y-4">
+                                        {employees.map(emp => (
+                                            <div key={emp.id} className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                                                    <div>
+                                                        <label className="block text-sm font-medium mb-2">姓名</label>
+                                                        <input
+                                                            type="text"
+                                                            value={emp.name}
+                                                            onChange={(e) => updateEmployee(emp.id, 'name', e.target.value)}
+                                                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium mb-2">職位</label>
+                                                        <select
+                                                            value={emp.position}
+                                                            onChange={(e) => updateEmployee(emp.id, 'position', e.target.value)}
+                                                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                        >
+                                                            <option value="storeManager">店長</option>
+                                                            <option value="clerk">店員</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium mb-2">狀態</label>
+                                                        <select
+                                                            value={emp.status}
+                                                            onChange={(e) => updateEmployee(emp.id, 'status', e.target.value)}
+                                                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                        >
+                                                            <option value="fullTime">正職</option>
+                                                            <option value="partTime">兼職</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium mb-2">個績業績</label>
+                                                        <input
+                                                            type="number"
+                                                            value={emp.personalSales}
+                                                            onChange={(e) => updateEmployee(emp.id, 'personalSales', parseFloat(e.target.value) || 0)}
+                                                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                        />
+                                                    </div>
+                                                    <div className="flex flex-col gap-2">
+                                                        <div>
+                                                            <label className="block text-sm font-medium mb-2">達成日數</label>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                max="31"
+                                                                value={emp.achievedDays}
+                                                                onChange={(e) => updateEmployee(emp.id, 'achievedDays', Math.min(31, parseFloat(e.target.value) || 0))}
+                                                                className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-offset-0"
+                                                            />
+                                                        </div>
+                                                        <Button 
+                                                            onClick={() => deleteEmployee(emp.id)} 
+                                                            variant="danger"
+                                                            className="justify-center text-sm"
+                                                        >
+                                                            🗑️ 刪除
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </Card>
+                            </div>
+                        )}
+
+                        {/* ===== 結果查看 Tab ===== */}
+                        {activeTab === 'results' && (
+                            <div className="space-y-6">
+                                {(() => {
+                                    const personalSalesTotal = employees
+                                        .filter(e => e.status === 'fullTime')
+                                        .reduce((sum, e) => sum + e.personalSales, 0);
+                                    const teamSalesTotal = Math.max(0, settings.monthlyRevenue - personalSalesTotal);
+                                    const totalSales = personalSalesTotal + teamSalesTotal;
+                                    
+                                    return (
+                                        <Card className="p-6">
+                                            <h2 className="text-2xl font-bold mb-6">📈 計算結果概覽</h2>
+                                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                                <div className="stat-box-morandi stat-box-main">
+                                                    <div className="text-sm font-medium opacity-90">個績總額</div>
+                                                    <div className="text-2xl font-bold mt-1">${personalSalesTotal.toLocaleString()}</div>
+                                                </div>
+                                                <div className="stat-box-morandi stat-box-success">
+                                                    <div className="text-sm font-medium opacity-90">團績總額</div>
+                                                    <div className="text-2xl font-bold mt-1">${teamSalesTotal.toLocaleString()}</div>
+                                                </div>
+                                                <div className="stat-box-morandi stat-box-info">
+                                                    <div className="text-sm font-medium opacity-90">當月營業額</div>
+                                                    <div className="text-2xl font-bold mt-1">${settings.monthlyRevenue.toLocaleString()}</div>
+                                                </div>
+                                                <div className="stat-box-morandi stat-box-warning">
+                                                    <div className="text-sm font-medium opacity-90">達成率</div>
+                                                    <div className="text-2xl font-bold mt-1">
+                                                        {totalSales > 0 ? ((totalSales / settings.fullMonthTarget) * 100).toFixed(1) : 0}%
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Card>
+                                    );
+                                })()}
+
+                                {/* 正職員工結果 */}
+                                {fullTimeEmployees.map(emp => {
+                                    const bonus = calculateBonus(emp);
+                                    return (
+                                        <Card key={emp.id} className="p-6">
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div>
+                                                    <h3 className="text-xl font-bold">{emp.name}</h3>
+                                                    <p style={{ color: 'var(--text-secondary)' }}>{emp.position === 'storeManager' ? '店長' : '店員'} • 正職</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <div style={{ color: 'var(--text-secondary)' }}>個績業績</div>
+                                                    <div className="text-2xl font-bold">${emp.personalSales.toLocaleString()}</div>
+                                                </div>
+                                            </div>
+
+                                            <div className="p-4 rounded-lg mb-4" style={{ backgroundColor: '#f8fafb', borderLeft: '4px solid var(--color-main)' }}>
+                                                <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>月度總獎金</div>
+                                                <div className="text-3xl font-bold" style={{ color: 'var(--color-main)' }}>${bonus.totalBonus.toLocaleString()}</div>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>個績獎金</div>
+                                                    <div className="text-lg font-bold">${bonus.personalBonus.toLocaleString()}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>個績 × {bonus.personCommission.toFixed(2)}%</div>
+                                                </div>
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>團績獎金</div>
+                                                    <div className="text-lg font-bold">${bonus.teamBonusPerPerson.toLocaleString()}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>團績 × {bonus.teamCommission.toFixed(2)}% ÷ {employees.filter(e => e.status === 'fullTime').length}人</div>
+                                                </div>
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>日獎</div>
+                                                    <div className="text-lg font-bold">${bonus.dailyBonus.toLocaleString()}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>{emp.achievedDays}天 × $100</div>
+                                                </div>
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>月目標獎</div>
+                                                    <div className="text-lg font-bold">${bonus.monthBonusAmount.toLocaleString()}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>業績≥${settings.fullMonthTarget.toLocaleString()}時給予</div>
+                                                </div>
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>超額獎</div>
+                                                    <div className="text-lg font-bold">${bonus.exceedBonusAmount.toLocaleString()}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>超達{bonus.exceedRate}%時給予</div>
+                                                </div>
+                                                <div className="p-3 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>達成區間</div>
+                                                    <div className="text-lg font-bold">區間{bonus.interval}</div>
+                                                    <div className="text-xs mt-1" style={{ color: 'var(--text-light)' }}>按總營業額決定</div>
+                                                </div>
+                                            </div>
+                                        </Card>
+                                    );
+                                })}
+
+                                {/* 兼職員工結果 */}
+                                {partTimeEmployees.length > 0 && (
+                                    <Card className="p-6">
+                                        <h2 className="text-2xl font-bold mb-4">兼職員工獎金</h2>
+                                        <div className="space-y-3">
+                                            {partTimeEmployees.map(emp => {
+                                                const bonus = calculateBonus(emp);
+                                                return (
+                                                    <div key={emp.id} className="p-4 rounded-lg border" style={{ borderColor: 'var(--border-color)' }}>
+                                                        <div className="flex justify-between items-center">
+                                                            <div className="font-semibold">{emp.name}（兼職）</div>
+                                                            <div className="text-right">
+                                                                <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>日獎</div>
+                                                                <div className="text-xl font-bold">${bonus.dailyBonus.toLocaleString()}</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </Card>
+                                )}
+                            </div>
+                        )}
+
+                        {/* ===== 獎金規則 Tab ===== */}
+                        {activeTab === 'rules' && (
+                            <div className="space-y-6">
+                                <Card className="p-6">
+                                    <h2 className="text-2xl font-bold mb-4">📖 獎金計算規則詳解</h2>
+                                </Card>
+
+                                {/* 基礎業績獎金 */}
+                                <Card className="p-6">
+                                    <h3 className="text-xl font-bold mb-4" style={{ color: 'var(--color-main)' }}>1️⃣ 基礎業績獎金</h3>
+                                    <Alert type="info">
+                                        按個人業績金額計算，區間判定根據<strong>整個門市的總營業額</strong>，區間越高抽成比例越高
+                                    </Alert>
+                                    <div className="mt-4 space-y-4">
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                            <div className="font-semibold mb-2">區間一（總營業額未達月中目標）</div>
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                                <div>📌 條件：門市總營業額 &lt; ${settings.midMonthTarget.toLocaleString()}</div>
+                                                <div className="mt-2">💰 獎金 = 個人個績金額 × {commissions.interval1Person}%（個績）</div>
+                                                <div>💰 獎金 = 團績金額 × {commissions.interval1Team}%（團績）</div>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                            <div className="font-semibold mb-2">區間二（總營業額在月中至月底目標之間）</div>
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                                <div>📌 條件：${settings.midMonthTarget.toLocaleString()} ≤ 門市總營業額 &lt; ${settings.endMonthTarget.toLocaleString()}</div>
+                                                <div className="mt-2">💰 獎金 = 個人個績金額 × {commissions.interval2Person}%（個績）</div>
+                                                <div>💰 獎金 = 團績金額 × {commissions.interval2Team}%（團績）</div>
+                                            </div>
+                                        </div>
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                            <div className="font-semibold mb-2">區間三（總營業額達月底目標以上）</div>
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                                <div>📌 條件：門市總營業額 ≥ ${settings.endMonthTarget.toLocaleString()}</div>
+                                                <div className="mt-2">💰 獎金 = 個人個績金額 × {commissions.interval3Person}%（個績）</div>
+                                                <div>💰 獎金 = 團績金額 × {commissions.interval3Team}%（團績）</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 p-3 rounded-lg" style={{ backgroundColor: '#f8fafb', borderLeft: '4px solid var(--color-info)' }}>
+                                        <div style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                            <strong>📌 重點：</strong> 區間判定是看<strong>整個門市的總營業額</strong>，所以所有員工在同一個月份會用同一個區間的抽成比例。團績獎金平均分配給所有正職員工。
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                {/* 日獎 */}
+                                <Card className="p-6">
+                                    <h3 className="text-xl font-bold mb-4" style={{ color: 'var(--color-success)' }}>2️⃣ 日獎</h3>
+                                    <Alert type="success">
+                                        達成當日目標即可獲得，每個員工獨立計算
+                                    </Alert>
+                                    <div className="mt-4 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                        <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                            <div>🎯 計算方式：達成日數 × $100</div>
+                                            <div className="mt-3">✅ <strong>正職員工：</strong> 可獲得日獎</div>
+                                            <div>✅ <strong>兼職員工：</strong> 可獲得日獎（只有日獎）</div>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 p-3 rounded-lg" style={{ backgroundColor: '#f8fafb', borderLeft: '4px solid var(--color-info)' }}>
+                                        <div style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                            💡 <strong>排班天數不同時：</strong> 根據實際排班天數和達成情況填寫。例如排班30天達成25天，填25天
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                {/* 月目標獎 */}
+                                <Card className="p-6">
+                                    <h3 className="text-xl font-bold mb-4" style={{ color: 'var(--color-warning)' }}>3️⃣ 月目標獎</h3>
+                                    <Alert type="warning">
+                                        當整月業績達成目標後，按職位給固定獎金
+                                    </Alert>
+                                    <div className="mt-4 space-y-3">
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                                <div>📌 <strong>資格判定：</strong> 當月營業額 ≥ ${settings.fullMonthTarget.toLocaleString()} 時</div>
+                                                <div className="mt-3">
+                                                    <div>🎁 <strong>店長：</strong> ${monthBonus.storeManager.toLocaleString()}</div>
+                                                    <div>🎁 <strong>店員：</strong> ${monthBonus.clerk.toLocaleString()}</div>
+                                                    <div>🎁 <strong>兼職：</strong> ${monthBonus.partTime.toLocaleString()}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                {/* 超額獎 */}
+                                <Card className="p-6">
+                                    <h3 className="text-xl font-bold mb-4" style={{ color: 'var(--color-danger)' }}>4️⃣ 超額獎</h3>
+                                    <Alert type="error">
+                                        業績超達整月目標時，按比例額外獎勵（固定獎金方式）
+                                    </Alert>
+                                    <div className="mt-4 space-y-3">
+                                        <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-light)' }}>
+                                            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                                                <div>📌 <strong>資格判定：</strong> 當月營業額 ≥ ${settings.fullMonthTarget.toLocaleString()} 時開始計算</div>
+                                                <div className="mt-3">
+                                                    <div>🚀 <strong>超達 {exceedBonus.threshold10.rate}%：</strong></div>
+                                                    <div className="ml-4 text-xs">店長 +${exceedBonus.threshold10.storeManager.toLocaleString()} | 店員 +${exceedBonus.threshold10.clerk.toLocaleString()}</div>
+                                                </div>
+                                                <div className="mt-2">
+                                                    <div>🚀 <strong>超達 {exceedBonus.threshold15.rate}%：</strong></div>
+                                                    <div className="ml-4 text-xs">店長 +${exceedBonus.threshold15.storeManager.toLocaleString()} | 店員 +${exceedBonus.threshold15.clerk.toLocaleString()}</div>
+                                                </div>
+                                                <div className="mt-2">
+                                                    <div>🚀 <strong>超達 {exceedBonus.threshold20.rate}%：</strong></div>
+                                                    <div className="ml-4 text-xs">店長 +${exceedBonus.threshold20.storeManager.toLocaleString()} | 店員 +${exceedBonus.threshold20.clerk.toLocaleString()}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 p-3 rounded-lg" style={{ backgroundColor: '#f8fafb', borderLeft: '4px solid var(--color-info)' }}>
+                                        <div style={{ color: 'var(--text-primary)', fontSize: '13px' }}>
+                                            💡 <strong>計算方式：</strong> 只取最高達成的門檻獎金，不疊加（例：超達20%時，只領20%獎金，不加上15%和10%）
+                                        </div>
+                                    </div>
+                                </Card>
+
+                                {/* 員工類型差異 */}
+                                <Card className="p-6">
+                                    <h3 className="text-xl font-bold mb-4">👥 員工類型獎金差異</h3>
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-sm">
+                                            <thead>
+                                                <tr style={{ backgroundColor: 'var(--bg-light)' }}>
+                                                    <th className="p-3 text-left font-semibold">獎金類型</th>
+                                                    <th className="p-3 text-left font-semibold">正職</th>
+                                                    <th className="p-3 text-left font-semibold">兼職</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                                                    <td className="p-3">基礎業績獎金</td>
+                                                    <td className="p-3" style={{ color: 'var(--color-success)' }}>✅ 有</td>
+                                                    <td className="p-3" style={{ color: '#ccc' }}>❌ 無</td>
+                                                </tr>
+                                                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                                                    <td className="p-3">日獎</td>
+                                                    <td className="p-3" style={{ color: 'var(--color-success)' }}>✅ 有</td>
+                                                    <td className="p-3" style={{ color: 'var(--color-success)' }}>✅ 有</td>
+                                                </tr>
+                                                <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
+                                                    <td className="p-3">月目標獎</td>
+                                                    <td className="p-3" style={{ color: 'var(--color-success)' }}>✅ 有</td>
+                                                    <td className="p-3" style={{ color: '#ccc' }}>❌ 無</td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="p-3">超額獎</td>
+                                                    <td className="p-3" style={{ color: 'var(--color-success)' }}>✅ 有</td>
+                                                    <td className="p-3" style={{ color: '#ccc' }}>❌ 無</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </Card>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
